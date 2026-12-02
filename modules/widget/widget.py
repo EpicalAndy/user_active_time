@@ -109,7 +109,7 @@ class ActivityWidget:
         self._title_bar = TitleBar(
             self.window,
             on_close=self._on_quit,
-            on_minimize=self._minimize_to_tray,
+            on_minimize=self._minimize_to_tray if self._tray_available else None,
             on_position_changed=self.save_position,
             on_collapse=self._toggle_minimize,
         )
@@ -231,15 +231,11 @@ class ActivityWidget:
     def _minimize_to_tray(self):
         """Прячет окно конфигуратора в трей (мини-виджеты остаются на рабочем столе).
 
-        Значок трея висит всегда, поэтому достаточно скрыть окно. Если трей
-        недоступен — откатываемся к сворачиванию до заголовка. Следующий
-        запуск начнётся тоже в трее (см. `position.load_in_tray`).
+        Сохраняет состояние для следующего запуска (см. `position.load_in_tray`).
         """
         if self._tray_available:
             self.window.withdraw()
             position.save_in_tray(True)
-        else:
-            self._toggle_minimize()
 
     def _toggle_minimize(self):
         """Сворачивает виджет до заголовка и разворачивает обратно.

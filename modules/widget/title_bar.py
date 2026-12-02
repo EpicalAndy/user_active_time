@@ -16,7 +16,8 @@ from config import MAIN_FONT_SIZE
 from constants import FONT_FAMILY
 from modules import theme
 from modules.metrics import BY_KEY, TITLE_METRICS, Metric
-from modules.ui_utils import bold_pixel_width
+from modules.ui_utils import attach_pointer_tooltip, bold_pixel_width
+from texts import TOOLTIP_MINIMIZE_TO_TRAY_UNAVAILABLE
 from .countdown_indicator import CountdownIndicator
 
 
@@ -32,7 +33,7 @@ class TitleBar:
         self,
         parent_window: tk.Toplevel,
         on_close: Callable[[], None],
-        on_minimize: Callable[[], None],
+        on_minimize: Callable[[], None] | None,
         on_position_changed: Callable[[], None],
         on_collapse: Callable[[], None] | None = None,
     ):
@@ -81,9 +82,13 @@ class TitleBar:
             self._collapse_btn = self._make_action_button("  □  ", self._on_collapse)
             self._collapse_btn.pack(side=tk.RIGHT, fill=tk.Y)
 
-        # «—» — свернуть в трей (без трея — свернуть до заголовка с тулбаром).
+        # «—» — свернуть в трей.
         self._minimize_btn = self._make_action_button("  —  ", self._on_minimize)
         self._minimize_btn.pack(side=tk.RIGHT, fill=tk.Y)
+        if self._on_minimize is None:
+            attach_pointer_tooltip(
+                self._minimize_btn, lambda _x, _y: TOOLTIP_MINIMIZE_TO_TRAY_UNAVAILABLE,
+            )
 
         # Countdown ставит свой слот сразу за названием (пакуется LEFT до метрик).
         self._countdown = CountdownIndicator(self.frame, self._title_label)
@@ -91,12 +96,17 @@ class TitleBar:
         self._build_metric_labels()
         self._bind_drag()
 
-    def _make_action_button(self, text: str, command: Callable[[], None]) -> tk.Label:
+    def _make_action_button(self, text: str, command: Callable[[], None] | None) -> tk.Label:
         btn = tk.Label(
             self.frame, text=text,
             bg=theme.COLOR_DARK_BG, fg=theme.COLOR_LIGHT_FG,
-            font=(FONT_FAMILY, MAIN_FONT_SIZE), cursor="hand2",
+            font=(FONT_FAMILY, MAIN_FONT_SIZE),
         )
+        if command is None:
+            btn.configure(state=tk.DISABLED, disabledforeground=theme.COLOR_MUTED)
+            return btn
+
+        btn.configure(cursor="hand2")
         btn.bind("<Button-1>", lambda _e: command())
         btn.bind("<Enter>", lambda _e: btn.configure(fg=theme.COLOR_HOVER))
         btn.bind("<Leave>", lambda _e: btn.configure(fg=theme.COLOR_LIGHT_FG))
